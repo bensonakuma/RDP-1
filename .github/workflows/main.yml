@@ -29,10 +29,25 @@ jobs:
           # Restart RDP service
           Restart-Service -Name TermService -Force
 
+      - name: Install Brave Browser and LibreOffice
+        run: |
+          Write-Host "Installing Brave Browser..."
+          winget install --id=Brave.Brave -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          
+          Write-Host "Installing LibreOffice..."
+          winget install --id=TheDocumentFoundation.LibreOffice -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          
+          Write-Host "Verifying installs..."
+          Get-StartApps | Where-Object { $_.Name -like "*Brave*" -or $_.Name -like "*LibreOffice*" }
+
       - name: Create RDP User with Custom Password
         run: |
           $password = "Wtl@jp321!"
           $securePass = ConvertTo-SecureString $password -AsPlainText -Force
+
+          if (Get-LocalUser -Name "dreadpirate" -ErrorAction SilentlyContinue) {
+              Remove-LocalUser -Name "dreadpirate" -Force
+          }
 
           New-LocalUser -Name "dreadpirate" -Password $securePass -AccountNeverExpires
 
@@ -92,6 +107,7 @@ jobs:
           Write-Host "Address: $env:TAILSCALE_IP"
           Write-Host "Username: dreadpirate"
           Write-Host "Password: Wtl@jp321!"
+          Write-Host "Installed: Brave Browser, LibreOffice"
           Write-Host "==================`n"
 
           # Keep runner alive until GitHub auto-kills it at 6 hours
